@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>TOMS · AI Chat Box 演示</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;450;500;600;700&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="tds/colors_and_type.css">
+  <link rel="stylesheet" href="tds/styles/components.css">
+  <style>
+    html, body { margin: 0; height: 100%; background: var(--color-bg-1);
+                 font-family: var(--font-sans); color: var(--color-text-primary);
+                 -webkit-font-smoothing: antialiased; overflow: hidden; }
+    *, *::before, *::after { box-sizing: border-box; }
+    #root { height: 100%; }
+    button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+    input, select, textarea { font: inherit; }
+    .mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; font-feature-settings: "zero", "ss01"; }
+    .num { font-variant-numeric: tabular-nums; }
+    .truncate { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .carbon-root { height: 100%; width: 100%; display: flex; flex-direction: row; overflow: hidden;
+                   font-size: 14px; line-height: 1.5; letter-spacing: -0.005em; }
+    .carbon-root ::-webkit-scrollbar { width: 9px; height: 9px; }
+    .carbon-root ::-webkit-scrollbar-thumb { background: var(--color-border-default); border-radius: 5px; }
+    .carbon-root ::-webkit-scrollbar-track { background: transparent; }
+    .page-content--narrow { max-width: 720px; margin: 0 auto; width: 100%; }
+    code { background: var(--bg3); padding: 1px 5px; border-radius: var(--radius-sm);
+           border: 1px solid var(--border-1); font-family: var(--font-mono); font-size: 0.92em; }
+
+    /* ── Animations ── */
+    @keyframes spin { to { transform: rotate(360deg); } }
+    @keyframes fade-in { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+    .a-spin { animation: spin 0.9s linear infinite; display: inline-block; }
+    .a-fade { animation: fade-in 280ms var(--easing-standard) both; }
+
+    @keyframes pulse-ring {
+      0%   { box-shadow: var(--shadow-cta), 0 0 0 0 color-mix(in oklab, var(--accent-vivid) 45%, transparent); }
+      70%  { box-shadow: var(--shadow-cta), 0 0 0 8px color-mix(in oklab, var(--accent-vivid) 0%, transparent); }
+      100% { box-shadow: var(--shadow-cta), 0 0 0 0 color-mix(in oklab, var(--accent-vivid) 0%, transparent); }
+    }
+
+    /* Typing dots */
+    .typing-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--fg3);
+                  display: inline-block; animation: typing 1.1s var(--easing-standard) infinite; }
+    @keyframes typing { 0%, 60%, 100% { opacity: 0.3; transform: translateY(0); }
+                        30% { opacity: 1; transform: translateY(-3px); } }
+
+    /* FAB pulse ring */
+    .fab-pulse { position: absolute; inset: 0; border-radius: 50%;
+                 box-shadow: 0 0 0 0 color-mix(in oklab, var(--accent-vivid) 55%, transparent);
+                 animation: fab-ring 2.4s var(--easing-standard) infinite; }
+    @keyframes fab-ring { 0% { box-shadow: 0 0 0 0 color-mix(in oklab, var(--accent-vivid) 50%, transparent); }
+                          70% { box-shadow: 0 0 0 14px color-mix(in oklab, var(--accent-vivid) 0%, transparent); }
+                          100% { box-shadow: 0 0 0 0 color-mix(in oklab, var(--accent-vivid) 0%, transparent); } }
+
+    /* Live log dot */
+    .log-live-dot { animation: live-pulse 2.4s var(--easing-standard) infinite; }
+    @keyframes live-pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
+
+    /* Chat dock entrance (slide in from the right — transform only, so the
+       panel is always visible even if the animation clock is throttled) */
+    .chat-dock-in { animation: dock-in 260ms var(--easing-emphasized) both; }
+    @keyframes dock-in { from { transform: translateX(28px); } to { transform: none; } }
+
+    @media (prefers-reduced-motion: reduce) {
+      .a-spin, .typing-dot, .fab-pulse, .log-live-dot, .chat-dock-in { animation: none !important; }
+    }
+  </style>
+</head>
+<body data-theme="light">
+  <div id="root"></div>
+
+  <template id="__bundler_thumbnail" data-bg-color="#15151c">
+    <svg viewBox="0 0 1200 800" xmlns="http://www.w3.org/2000/svg">
+      <rect x="160" y="180" width="880" height="440" rx="28" fill="#23232e"/>
+      <rect x="200" y="220" width="200" height="360" rx="10" fill="#1a1a24"/>
+      <rect x="430" y="220" width="610" height="80" rx="10" fill="#33333f"/>
+      <rect x="430" y="316" width="610" height="200" rx="10" fill="#2b2b36"/>
+      <circle cx="980" cy="560" r="54" fill="#5562f5"/>
+      <path d="M980 532l8 24 24 8-24 8-8 24-8-24-24-8 24-8z" fill="#fff"/>
+      <text x="600" y="700" text-anchor="middle" font-family="ui-monospace, monospace" font-size="34" fill="#5562f5" letter-spacing="0.16em">TOMS · AI CHAT BOX</text>
+    </svg>
+  </template>
+
+  <script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+  <script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+  <script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+
+  <script type="text/babel" src="chat-ui.jsx"></script>
+  <script type="text/babel" src="chat-data.jsx"></script>
+  <script type="text/babel" src="chat-shell.jsx"></script>
+  <script type="text/babel" src="chat-merchants.jsx"></script>
+  <script type="text/babel" src="chat-tickets.jsx"></script>
+  <script type="text/babel" src="chat-box.jsx"></script>
+  <script type="text/babel" src="chat-app.jsx"></script>
+</body>
+</html>
